@@ -431,7 +431,7 @@ def get_application_users(applications: list | str) -> list:
 def send_job_application_email(application: str, subject: str, message: str):
 	"""Email an applicant, as the job's poster or a Moderator. The address is looked
 	up here so the poster never holds it, and the mail goes to nobody else."""
-	from frappe.core.doctype.communication.email import make
+	from frappe.core.doctype.communication.email import _make
 
 	for value in (application, subject, message):
 		if not isinstance(value, str):
@@ -440,7 +440,8 @@ def send_job_application_email(application: str, subject: str, message: str):
 	row = frappe.db.get_value("LMS Job Application", application, ["job", "user"], as_dict=True)
 	if not row or not posted_job(row.job):
 		frappe.throw(_("Only the job's poster can email an applicant."), frappe.PermissionError)
-	return make(
+	frappe.has_permission("LMS Job Application", "email", doc=application, throw=True)
+	return _make(
 		doctype="LMS Job Application",
 		name=application,
 		recipients=row.user,
@@ -448,6 +449,7 @@ def send_job_application_email(application: str, subject: str, message: str):
 		content=message,
 		send_email=1,
 		now=True,
+		add_signature=False,
 	)
 
 
@@ -2069,7 +2071,7 @@ def get_batch_members(batch: str) -> list[str]:
 def send_batch_announcement(batch: str, subject: str, content: str, reply_to: str):
 	"""BCC every student of the batch. Their addresses are looked up here, so the
 	author never holds them."""
-	from frappe.core.doctype.communication.email import make
+	from frappe.core.doctype.communication.email import _make
 
 	for value in (batch, subject, content, reply_to):
 		if not isinstance(value, str):
@@ -2080,7 +2082,7 @@ def send_batch_announcement(batch: str, subject: str, content: str, reply_to: st
 	if not students:
 		frappe.throw(_("No students in this batch"))
 
-	return make(
+	return _make(
 		doctype="LMS Batch",
 		name=batch,
 		recipients=reply_to,
@@ -2088,6 +2090,7 @@ def send_batch_announcement(batch: str, subject: str, content: str, reply_to: st
 		subject=subject,
 		content=content,
 		send_email=1,
+		add_signature=False,
 	)
 
 
